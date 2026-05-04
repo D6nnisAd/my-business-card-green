@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Business Card | 3D Experience</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://unpkg.com/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #ffffff;
+            --accent: #87A24B;
+            --bg: #0d1408; /* Deep Forest Green */
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #1a2612 0%, #0d1408 100%);
+            color: var(--primary);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .ui-overlay {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem;
+            pointer-events: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .logo {
+            font-weight: 600;
+            font-size: 1.2rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            pointer-events: auto;
+        }
+
+        .btn {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .footer {
+            padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .pulse-btn {
+            animation: buttonPulse 2s infinite;
+            box-shadow: 0 0 0 0 rgba(135, 162, 75, 0.7);
+        }
+
+        @keyframes buttonPulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(135, 162, 75, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(135, 162, 75, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(135, 162, 75, 0); }
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            opacity: 0.5;
+            animation: pulse 2s infinite;
+        }
+
+        .tap-hint {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            opacity: 0.4;
+            animation: pulse 3s infinite;
+            top: 20%; /* Even higher to ensure breathing room */
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+            100% { opacity: 0.3; }
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 0.8rem;
+            width: 100%;
+            max-width: 500px;
+            justify-content: center;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            flex: 1;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            color: white;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            gap: 0.4rem;
+            text-decoration: none;
+            pointer-events: auto;
+        }
+
+        .action-btn i {
+            font-size: 1.1rem;
+        }
+
+        /* Gallery Modal */
+        #gallery-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+            padding: 2rem 1rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .gallery-content {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .gallery-img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .close-gallery {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            width: 44px;
+            height: 44px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 210;
+        }
+
+        .action-btn:hover {
+            background: var(--accent);
+            transform: scale(1.1);
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-height: 700px) {
+            .action-btn {
+                height: 50px;
+                font-size: 0.6rem;
+            }
+            .gallery-content {
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .ui-overlay {
+                padding: 1.5rem;
+            }
+            .btn span { display: none; }
+            .btn { padding: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="loader-content">
+            <div class="loader-spinner"></div>
+            <p id="loader-text">Loading...</p>
+        </div>
+        <button id="retry-btn" class="btn" style="display: none; margin-top: 1rem; pointer-events: auto;" onclick="location.reload()">
+            <i class="fas fa-redo"></i> Retry Connection
+        </button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay">
+        <div class="header">
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; pointer-events: auto;">
+                <div class="logo">DIGITAL ID</div>
+                <button class="btn pulse-btn" style="padding: 0.6rem 1rem; font-size: 0.75rem; letter-spacing: 0.1em; width: fit-content; background: var(--accent); border-color: var(--accent);" onclick="openGallery()">
+                    <i class="fas fa-search-plus"></i> VIEW HIGH-RES DETAILS
+                </button>
+            </div>
+            <div class="tap-hint">TAP CARD TO FLIP</div>
+            <div class="controls">
+                <button class="btn" onclick="toggleAutoRotate()">
+                    <i class="fas fa-sync-alt" id="rotate-icon"></i>
+                    <span>Auto-Rotate</span>
+                </button>
+                <button class="btn" onclick="flipCard()">
+                    <i class="fas fa-redo"></i>
+                    <span>Flip Card</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="hint">DRAG TO EXPLORE • DOUBLE TAP TO ZOOM</div>
+            <div class="action-bar">
+                <a href="tel:+2347064758329" class="action-btn">
+                    <i class="fas fa-phone"></i>
+                    <span>Call Now</span>
+                </a>
+                <a href="mailto:tandjstreetattorneys@gmail.com" class="action-btn">
+                    <i class="fas fa-envelope"></i>
+                    <span>Send Email</span>
+                </a>
+                <a href="javascript:void(0)" onclick="downloadVCard()" class="action-btn" style="background: var(--accent); border-color: var(--accent);">
+                    <i class="fas fa-user-plus"></i>
+                    <span>Save Contact</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Modal -->
+    <div id="gallery-modal">
+        <div class="close-gallery" onclick="closeGallery()">
+            <i class="fas fa-times"></i>
+        </div>
+        <div class="gallery-content">
+            <p style="opacity: 0.5; font-size: 0.8rem; margin-bottom: 1rem;">SCROLL TO VIEW BACK • PINCH TO ZOOM</p>
+            <img src="front.jpg" class="gallery-img" alt="Front" onerror="this.src='public/front.jpg'">
+            <img src="back.jpg" class="gallery-img" alt="Back" onerror="this.src='public/back.jpg'">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/gsap@3.11.5/dist/gsap.min.js"></script>
+
+    <script>
+        // Check for local file protocol
+        if (window.location.protocol === 'file:') {
+            console.warn("WARNING: You are opening this file directly. 3D textures might be blocked by your browser's security settings. For best results, use a local server or push to Vercel.");
+        }
+
+        // Emergency Timeout
+        setTimeout(() => {
+            if (typeof THREE === 'undefined') {
+                document.getElementById('loader-text').innerText = "Network Error: Could not load 3D libraries.";
+                document.getElementById('loader-text').style.color = "#ff4444";
+                document.getElementById('retry-btn').style.display = "flex";
+                document.querySelector('.loader-spinner').style.borderTopColor = "#ff4444";
+            }
+        }, 8000);
+        let scene, camera, renderer, controls, card;
+        let isAutoRotating = true;
+        let isFlipped = false;
+
+        init();
+        animate();
+
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            updateCameraPosition();
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.outputEncoding = THREE.LinearEncoding; // Maximum color density for pop
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Lighting - Refined Studio Setup for Realistic Reflections
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            mainLight.position.set(5, 5, 5);
+            scene.add(mainLight);
+
+            const fillLight = new THREE.PointLight(0xffffff, 0.5);
+            fillLight.position.set(-5, 0, 2);
+            scene.add(fillLight);
+
+            // Rim light for clearcoat highlights
+            const rimLight = new THREE.PointLight(0xffffff, 0.6);
+            rimLight.position.set(0, 3, -5);
+            scene.add(rimLight);
+
+            // Load Textures
+            const loader = new THREE.TextureLoader();
+            loader.setCrossOrigin('anonymous');
+            
+            const frontTexture = loader.load('front.jpg', () => checkLoading(), undefined, () => {
+                loader.load('public/front.jpg', (tex) => {
+                    frontTexture.image = tex.image;
+                    frontTexture.needsUpdate = true;
+                    checkLoading();
+                });
+            });
+
+            const backTexture = loader.load('back.jpg', undefined, undefined, () => {
+                loader.load('public/back.jpg', (tex) => {
+                    backTexture.image = tex.image;
+                    backTexture.needsUpdate = true;
+                });
+            });
+            
+            // Anisotropy for sharpness
+            frontTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            backTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+            // OVERHAUL: 3-Part Card Structure (Front, Core, Back)
+            card = new THREE.Group();
+            
+            function createRoundedRectShape(width, height, radius) {
+                const shape = new THREE.Shape();
+                shape.moveTo(-width/2 + radius, -height/2);
+                shape.lineTo(width/2 - radius, -height/2);
+                shape.quadraticCurveTo(width/2, -height/2, width/2, -height/2 + radius);
+                shape.lineTo(width/2, height/2 - radius);
+                shape.quadraticCurveTo(width/2, height/2, width/2 - radius, height/2);
+                shape.lineTo(-width/2 + radius, height/2);
+                shape.quadraticCurveTo(-width/2, height/2, -width/2, height/2 - radius);
+                shape.lineTo(-width/2, -height/2 + radius);
+                shape.quadraticCurveTo(-width/2, -height/2, -width/2 + radius, -height/2);
+                return shape;
+            }
+
+            const cardWidth = 3.5;
+            const cardHeight = 2;
+            const cardRadius = 0.12;
+            const cardThickness = 0.06;
+            const shape = createRoundedRectShape(cardWidth, cardHeight, cardRadius);
+
+            // 1. THE CORE (Sides)
+            const coreGeo = new THREE.ExtrudeGeometry(shape, { depth: cardThickness, bevelEnabled: false });
+            const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const core = new THREE.Mesh(coreGeo, coreMat);
+            core.position.z = -cardThickness/2;
+            card.add(core);
+
+            // 2. THE FRONT (Clear Mode to show Watermarks/Flower)
+            const frontGeo = new THREE.ShapeGeometry(shape);
+            const frontMat = new THREE.MeshBasicMaterial({ 
+                map: frontTexture, 
+                transparent: true
+            });
+            const front = new THREE.Mesh(frontGeo, frontMat);
+            front.position.z = cardThickness/2 + 0.005; 
+            card.add(front);
+
+            // 3. THE BACK
+            const backGeo = new THREE.ShapeGeometry(shape);
+            const backMat = new THREE.MeshBasicMaterial({ 
+                map: backTexture, 
+                transparent: true
+            });
+            const back = new THREE.Mesh(backGeo, backMat);
+            back.position.z = -cardThickness/2 - 0.005; 
+            back.rotation.y = Math.PI;
+            card.add(back);
+
+            // 4. THE SHADOW (Refined Soft Shadow)
+            const shadowGeo = new THREE.ShapeGeometry(shape);
+            const shadowMat = new THREE.MeshBasicMaterial({ 
+                color: 0x000000, 
+                transparent: true, 
+                opacity: 0.15 
+            });
+            const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+            shadow.position.z = -cardThickness/2 - 0.2; // Deep shadow
+            shadow.scale.multiplyScalar(1.05);
+            card.add(shadow);
+
+            // Fix UVs for ShapeGeometry (Auto-mapping)
+            [frontGeo, backGeo].forEach(geo => {
+                geo.computeBoundingBox();
+                const box = geo.boundingBox;
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                const uvs = geo.attributes.uv;
+                const pos = geo.attributes.position;
+                for (let i = 0; i < uvs.count; i++) {
+                    uvs.setXY(i, (pos.getX(i) - box.min.x) / size.x, (pos.getY(i) - box.min.y) / size.y);
+                }
+                uvs.needsUpdate = true;
+            });
+
+            scene.add(card);
+
+            // Orbit Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 3;
+            controls.maxDistance = 7;
+            controls.autoRotate = isAutoRotating;
+            controls.autoRotateSpeed = 2.0;
+
+            // Resize handler
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Interaction handler for tap-to-flip
+            let touchStartTime = 0;
+            renderer.domElement.addEventListener('pointerdown', () => {
+                touchStartTime = Date.now();
+                if(isAutoRotating) toggleAutoRotate();
+            });
+            renderer.domElement.addEventListener('pointerup', () => {
+                if (Date.now() - touchStartTime < 250) { // Quick tap
+                    flipCard();
+                }
+            });
+        }
+
+        // Gallery Handlers
+        function openGallery() {
+            const modal = document.getElementById('gallery-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.style.opacity = '1', 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeGallery() {
+            const modal = document.getElementById('gallery-modal');
+            modal.style.opacity = '0';
+            setTimeout(() => modal.style.display = 'none', 300);
+            document.body.style.overflow = 'auto';
+        }
+
+        function downloadVCard() {
+            const vcard = "BEGIN:VCARD\n" +
+                "VERSION:3.0\n" +
+                "FN:Dabota E. Bomari, Esq.\n" +
+                "ORG:T&J Street Attorneys\n" +
+                "TITLE:Managing Partner\n" +
+                "TEL;TYPE=CELL:+2347064758329\n" +
+                "EMAIL:tandjstreetattorneys@gmail.com\n" +
+                "END:VCARD";
+            
+            const blob = new Blob([vcard], { type: "text/vcard" });
+            const url = window.URL.createObjectURL(blob);
+            const newLink = document.createElement("a");
+            newLink.href = url;
+            newLink.setAttribute("download", "Dabota_Bomari.vcf");
+            newLink.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function checkLoading() {
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loader').style.display = 'none';
+                    // Entry animation
+                    gsap.from(card.scale, { x: 0, y: 0, z: 0, duration: 1.5, ease: "elastic.out(1, 0.5)" });
+                    gsap.from(card.rotation, { y: Math.PI * 2, duration: 2, ease: "power2.out" });
+                }, 500);
+            }, 1000);
+        }
+
+        function toggleAutoRotate() {
+            isAutoRotating = !isAutoRotating;
+            controls.autoRotate = isAutoRotating;
+            const icon = document.getElementById('rotate-icon');
+            icon.style.color = isAutoRotating ? '#007AFF' : '#fff';
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            const targetRotation = isFlipped ? Math.PI : 0;
+            
+            gsap.to(card.rotation, {
+                y: targetRotation,
+                duration: 1.2,
+                ease: "back.out(1.7)",
+                onStart: () => {
+                    if(isAutoRotating) toggleAutoRotate();
+                }
+            });
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            updateCameraPosition();
+        }
+
+        function updateCameraPosition() {
+            if (window.innerWidth < 600) {
+                camera.position.z = 7; // Further back for mobile
+            } else {
+                camera.position.z = 5;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Add some mouse move tilt effect
+        document.addEventListener('mousemove', (e) => {
+            if (!isAutoRotating) {
+                const x = (e.clientX - window.innerWidth / 2) / window.innerWidth;
+                const y = (e.clientY - window.innerHeight / 2) / window.innerHeight;
+                
+                // Subtle tilt when not rotating
+                gsap.to(card.rotation, {
+                    x: y * 0.2,
+                    y: (isFlipped ? Math.PI : 0) + (x * 0.2),
+                    duration: 0.5
+                });
+            }
+        });
+    </script>
+</body>
+</html>
